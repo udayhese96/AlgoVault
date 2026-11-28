@@ -16,6 +16,7 @@ export default function FolderDetail() {
   const [newTitle, setNewTitle] = useState('')
   const [newDifficulty, setNewDifficulty] = useState('Medium')
   const [newTags, setNewTags] = useState('')
+  const [newQuestionLink, setNewQuestionLink] = useState('')
   
   // Controls state
   const [searchQuery, setSearchQuery] = useState('')
@@ -69,9 +70,10 @@ export default function FolderDetail() {
     if (!newTitle.trim() || !user) return
     const { error } = await supabase.from('questions').insert([{
       title: newTitle, difficulty: newDifficulty, tags: newTags,
+      question_link: newQuestionLink.trim() || null,
       folder_id: folderId, user_id: user.id
     }])
-    if (!error) { setNewTitle(''); setNewDifficulty('Medium'); setNewTags(''); setShowModal(false); fetchFolderData() }
+    if (!error) { setNewTitle(''); setNewDifficulty('Medium'); setNewTags(''); setNewQuestionLink(''); setShowModal(false); fetchFolderData() }
   }
 
   const deleteQuestion = async (id, e) => {
@@ -273,6 +275,13 @@ export default function FolderDetail() {
                 </select>
               </div>
               
+              <div>
+                <label className="block text-sm font-semibold mb-2 text-muted" style={{color: 'var(--fg-muted)'}}>Question URL / Link (Optional)</label>
+                <input type="url" className="w-full px-4 py-2 border rounded-xl text-sm outline-none" placeholder="e.g. https://leetcode.com/problems/..."
+                  style={{ background: 'var(--input-bg)', borderColor: 'var(--glass-border)', color: 'var(--fg)' }}
+                  value={newQuestionLink} onChange={(e) => setNewQuestionLink(e.target.value)} />
+              </div>
+
               <div>
                 <label className="block text-sm font-semibold mb-2 text-muted" style={{color: 'var(--fg-muted)'}}>Attributes (comma-separated)</label>
                 <input type="text" className="w-full px-4 py-2 border rounded-xl text-sm outline-none" placeholder="e.g. Strings, Map"

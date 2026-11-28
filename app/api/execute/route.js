@@ -9,7 +9,8 @@ const JUDGE0_LANGUAGE_IDS = {
   'go': 107,         // Go 1.23.5
   'rust': 108,       // Rust 1.85.0
   'ruby': 72,        // Ruby 2.7.0
-  'php': 98          // PHP 8.3.11
+  'php': 98,         // PHP 8.3.11
+  'sql': 82          // SQL (SQLite 3.34.0) / SQLite
 }
 
 export async function POST(request) {

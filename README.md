@@ -51,6 +51,8 @@ Ensure your Supabase `questions` table has the following critical columns to sup
 * `code_java` (text)
 * `code_python` (text)
 * `code_cpp` (text)
+* `code_sql` (text)
+* `question_link` (text)
 * `terminal_output` (text)
 
 ---

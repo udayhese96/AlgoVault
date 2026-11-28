@@ -40,6 +40,7 @@ export default function QuestionDetail() {
   const [code, setCode] = useState('')
   const [description, setDescription] = useState('')
   const [approach, setApproach] = useState('')
+  const [questionLink, setQuestionLink] = useState('')
   const [terminalOutput, setTerminalOutput] = useState('') // This is the saved "Pasted Output"
   const [compiledOutput, setCompiledOutput] = useState('') // Transient execution output
   const [activeOutputTab, setActiveOutputTab] = useState('compiled') // 'compiled' | 'pasted'
@@ -61,6 +62,7 @@ export default function QuestionDetail() {
   const [newQuestionDifficulty, setNewQuestionDifficulty] = useState('Medium')
   const [newQuestionFolderId, setNewQuestionFolderId] = useState('')
   const [newQuestionTags, setNewQuestionTags] = useState('')
+  const [newQuestionLink, setNewQuestionLink] = useState('')
 
   const supabase = createClient()
   const router = useRouter()
@@ -116,6 +118,7 @@ export default function QuestionDetail() {
       title: newQuestionTitle,
       difficulty: newQuestionDifficulty,
       tags: newQuestionTags,
+      question_link: newQuestionLink.trim() || null,
       folder_id: targetFolder,
       user_id: user.id
     }]).select()
@@ -124,6 +127,7 @@ export default function QuestionDetail() {
       setNewQuestionTitle('')
       setNewQuestionDifficulty('Medium')
       setNewQuestionTags('')
+      setNewQuestionLink('')
       setShowNewQuestionModal(false)
       fetchSidebarData()
       
@@ -153,6 +157,7 @@ export default function QuestionDetail() {
     if (lang === 'python') initialCode = data.code_python;
     else if (lang === 'java') initialCode = data.code_java;
     else if (lang === 'cpp') initialCode = data.code_cpp;
+    else if (lang === 'sql') initialCode = data.code_sql;
 
     if (!initialCode) {
         if (lang === 'cpp') {
@@ -161,12 +166,15 @@ export default function QuestionDetail() {
             initialCode = 'print("Hello World")';
         } else if (lang === 'java') {
             initialCode = 'import java.util.*;\n\nclass Main {\n    public static void main(String[] args) {\n        System.out.println("Hello World");\n    }\n}';
+        } else if (lang === 'sql') {
+            initialCode = '-- Write your SQL query here\nSELECT "Hello World";';
         }
     }
     
     setCode(initialCode)
     setDescription(data.description || '')
     setApproach(data.solving_approach || '')
+    setQuestionLink(data.question_link || '')
     setTerminalOutput(data.terminal_output || '')
     setLoading(false)
   }
@@ -175,6 +183,7 @@ export default function QuestionDetail() {
     if (activeLang === 'java') setQuestion(prev => ({ ...prev, code_java: code }))
     else if (activeLang === 'python') setQuestion(prev => ({ ...prev, code_python: code }))
     else if (activeLang === 'cpp') setQuestion(prev => ({ ...prev, code_cpp: code }))
+    else if (activeLang === 'sql') setQuestion(prev => ({ ...prev, code_sql: code }))
     
     setActiveLang(lang)
     
@@ -182,6 +191,7 @@ export default function QuestionDetail() {
     if (lang === 'python') nextCode = question?.code_python;
     else if (lang === 'java') nextCode = question?.code_java;
     else if (lang === 'cpp') nextCode = question?.code_cpp;
+    else if (lang === 'sql') nextCode = question?.code_sql;
 
     if (!nextCode) {
         if (lang === 'cpp') {
@@ -190,6 +200,8 @@ export default function QuestionDetail() {
             nextCode = 'print("Hello World")';
         } else if (lang === 'java') {
             nextCode = 'import java.util.*;\n\nclass Main {\n    public static void main(String[] args) {\n        System.out.println("Hello World");\n    }\n}';
+        } else if (lang === 'sql') {
+            nextCode = '-- Write your SQL query here\nSELECT "Hello World";';
         }
     }
     
@@ -201,6 +213,7 @@ export default function QuestionDetail() {
     const updateData = {
       description,
       solving_approach: approach,
+      question_link: questionLink.trim() || null,
       terminal_output: terminalOutput,
       last_language: activeLang,
       updated_at: new Date().toISOString(),
@@ -208,6 +221,7 @@ export default function QuestionDetail() {
     if (activeLang === 'java') updateData.code_java = code
     else if (activeLang === 'python') updateData.code_python = code
     else if (activeLang === 'cpp') updateData.code_cpp = code
+    else if (activeLang === 'sql') updateData.code_sql = code
 
     const { error } = await supabase
       .from('questions')
@@ -427,7 +441,7 @@ export default function QuestionDetail() {
               <div className="space-y-4">
                 <div>
                   <h2 className="text-2xl font-black tracking-tight mb-3">{question.title}</h2>
-                  <div className="flex flex-wrap gap-2 mb-5">
+                  <div className="flex flex-wrap items-center gap-2 mb-3">
                     <span className={`badge ${question.difficulty}`}>{question.difficulty}</span>
                     {question.tags?.split(',').map(t => t.trim()).filter(Boolean).map(tag => (
                       <span key={tag} className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg"
@@ -435,6 +449,34 @@ export default function QuestionDetail() {
                         {tag}
                       </span>
                     ))}
+                  </div>
+
+                  {/* Question Link / Redirection Bar */}
+                  <div className="mt-2 mb-4 p-2.5 rounded-xl border flex items-center justify-between gap-3 text-xs"
+                    style={{ background: 'var(--glass-bg)', borderColor: 'var(--glass-border)' }}>
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <span className="text-sm">🔗</span>
+                      <input
+                        type="url"
+                        placeholder="Add problem link (e.g. LeetCode, Codeforces)..."
+                        value={questionLink}
+                        onChange={(e) => setQuestionLink(e.target.value)}
+                        className="bg-transparent border-none outline-none text-xs w-full text-foreground"
+                        style={{ color: 'var(--fg)' }}
+                      />
+                    </div>
+                    {questionLink && (
+                      <a
+                        href={questionLink.startsWith('http') ? questionLink : `https://${questionLink}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2.5 py-1 rounded-lg font-semibold text-[11px] shrink-0 flex items-center gap-1 transition-all"
+                        style={{ background: 'var(--primary)', color: '#fff' }}
+                        title="Open external problem link in new tab"
+                      >
+                        Visit Link ↗
+                      </a>
+                    )}
                   </div>
                 </div>
 
@@ -501,7 +543,7 @@ export default function QuestionDetail() {
 
             {/* Language selector */}
             <div className="flex gap-1 p-0.5 rounded-lg" style={{background:'var(--glass-bg)', border:'1px solid var(--glass-border)'}}>
-              {['java','python','cpp'].map(lang => (
+              {['java','python','cpp','sql'].map(lang => (
                 <button
                   key={lang}
                   onClick={() => handleLanguageChange(lang)}
@@ -511,7 +553,7 @@ export default function QuestionDetail() {
                     : {color:'var(--fg-muted)'}
                   }
                 >
-                  {lang === 'java' ? '☕ Java' : lang === 'python' ? '🐍 Python' : '⚙️ C++'}
+                  {lang === 'java' ? '☕ Java' : lang === 'python' ? '🐍 Python' : lang === 'cpp' ? '⚙️ C++' : '🗄️ SQL'}
                 </button>
               ))}
             </div>
@@ -546,7 +588,7 @@ export default function QuestionDetail() {
           <div className="flex-1 min-h-0" style={{overflow:'hidden'}}>
             <MonacoEditor
               height="100%"
-              language={activeLang === 'java' ? 'java' : activeLang === 'python' ? 'python' : 'cpp'}
+              language={activeLang === 'java' ? 'java' : activeLang === 'python' ? 'python' : activeLang === 'cpp' ? 'cpp' : 'sql'}
               theme={theme === 'dark' ? 'vs-dark' : 'light'}
               value={code}
               onChange={val => setCode(val || '')}
@@ -787,6 +829,12 @@ export default function QuestionDetail() {
                   <option value="Medium" style={{background: 'var(--bg-surface)', color: 'var(--fg)'}}>🟠 Medium</option>
                   <option value="Hard" style={{background: 'var(--bg-surface)', color: 'var(--fg)'}}>🔴 Hard</option>
                 </select>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold mb-2 text-muted" style={{color: 'var(--fg-muted)'}}>Question URL / Link (Optional)</label>
+                <input type="url" className="w-full px-4 py-2 border rounded-xl text-sm outline-none" placeholder="e.g. https://leetcode.com/problems/..."
+                  style={{ background: 'var(--input-bg)', borderColor: 'var(--glass-border)', color: 'var(--fg)' }}
+                  value={newQuestionLink} onChange={(e) => setNewQuestionLink(e.target.value)} />
               </div>
               <div>
                 <label className="block text-sm font-semibold mb-2 text-muted" style={{color: 'var(--fg-muted)'}}>Attributes (comma-separated)</label>
