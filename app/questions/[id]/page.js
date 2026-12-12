@@ -130,6 +130,7 @@ export default function QuestionDetail() {
       setNewQuestionLink('')
       setShowNewQuestionModal(false)
       fetchSidebarData()
+      window.dispatchEvent(new Event('algovault:activity-updated'))
       
       // Auto-expand the folder where it was added
       setExpandedFolders(prev => ({...prev, [targetFolder]: true}))
@@ -218,6 +219,11 @@ export default function QuestionDetail() {
       last_language: activeLang,
       updated_at: new Date().toISOString(),
     }
+    if (question?.code_java !== undefined) updateData.code_java = question.code_java
+    if (question?.code_python !== undefined) updateData.code_python = question.code_python
+    if (question?.code_cpp !== undefined) updateData.code_cpp = question.code_cpp
+    if (question?.code_sql !== undefined) updateData.code_sql = question.code_sql
+
     if (activeLang === 'java') updateData.code_java = code
     else if (activeLang === 'python') updateData.code_python = code
     else if (activeLang === 'cpp') updateData.code_cpp = code
@@ -232,7 +238,10 @@ export default function QuestionDetail() {
     if (!error) {
       setQuestion(prev => ({ ...prev, ...updateData }))
       setSaved(true)
+      window.dispatchEvent(new Event('algovault:activity-updated'))
       setTimeout(() => setSaved(false), 2000)
+    } else {
+      alert(`Failed to save changes: ${error.message}`)
     }
   }
 

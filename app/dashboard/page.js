@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@/components/AuthContext'
+import { computeActivityAndStreaks, formatLocalDate } from '@/lib/streak'
 
 export default function Dashboard() {
   const [folders, setFolders] = useState([])
@@ -37,93 +38,25 @@ export default function Dashboard() {
     }
   }, [activityMap])
 
-  const formatDate = (date) => {
-    const d = new Date(date)
-    let month = '' + (d.getMonth() + 1)
-    let day = '' + d.getDate()
-    const year = d.getFullYear()
-    if (month.length < 2) month = '0' + month
-    if (day.length < 2) day = '0' + day
-    return [year, month, day].join('-')
-  }
-
   const fetchStats = async () => {
     const { data, error } = await supabase
       .from('questions')
-      .select('created_at, difficulty')
+      .select('created_at, updated_at, difficulty')
       .eq('user_id', user.id)
 
     if (!error && data) {
       let easy = 0, medium = 0, hard = 0
-      const activity = {}
 
       data.forEach(q => {
         if (q.difficulty === 'Easy') easy++
         else if (q.difficulty === 'Medium') medium++
         else if (q.difficulty === 'Hard') hard++
-
-        if (q.created_at) {
-          const dateStr = formatDate(q.created_at)
-          activity[dateStr] = (activity[dateStr] || 0) + 1
-        }
       })
-      
+
+      const { activityMap: activity, currentStreak, longestStreak } = computeActivityAndStreaks(data)
       setStats({ total: data.length, easy, medium, hard })
       setActivityMap(activity)
-
-      // Streak Calculation
-      const activeDates = Object.keys(activity).sort()
-      let longest = 0
-      let current = 0
-      
-      if (activeDates.length > 0) {
-        let tempStreak = 1
-        longest = 1
-        for (let i = 1; i < activeDates.length; i++) {
-          const prev = new Date(activeDates[i-1])
-          const curr = new Date(activeDates[i])
-          const diffDays = Math.round((curr - prev) / (1000 * 60 * 60 * 24))
-          
-          if (diffDays === 1) {
-             tempStreak++
-             longest = Math.max(longest, tempStreak)
-          } else if (diffDays > 1) {
-             tempStreak = 1
-          }
-        }
-        
-        // Current streak
-        const today = new Date()
-        today.setHours(0,0,0,0)
-        let streakCounter = 0
-        let dateWalker = new Date(today)
-        
-        let dateStr = formatDate(dateWalker)
-        if (activity[dateStr]) {
-            streakCounter++
-            dateWalker.setDate(dateWalker.getDate() - 1)
-        } else {
-            // Check yesterday
-            dateWalker.setDate(dateWalker.getDate() - 1)
-            dateStr = formatDate(dateWalker)
-            if (activity[dateStr]) {
-                streakCounter++
-                dateWalker.setDate(dateWalker.getDate() - 1)
-            }
-        }
-        
-        while(streakCounter > 0) {
-            dateStr = formatDate(dateWalker)
-            if (activity[dateStr]) {
-                streakCounter++
-                dateWalker.setDate(dateWalker.getDate() - 1)
-            } else {
-                break
-            }
-        }
-        current = streakCounter
-      }
-      setStreaks({ current, longest })
+      setStreaks({ current: currentStreak, longest: longestStreak })
     }
   }
 
@@ -197,7 +130,7 @@ export default function Dashboard() {
          }
       }
 
-      const dateStr = formatDate(currentDate)
+      const dateStr = formatLocalDate(currentDate)
       currentMonthBlock.currentWeek[dayOfWeek] = {
          date: dateStr,
          count: activityMap[dateStr] || 0

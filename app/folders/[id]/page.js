@@ -73,7 +73,15 @@ export default function FolderDetail() {
       question_link: newQuestionLink.trim() || null,
       folder_id: folderId, user_id: user.id
     }])
-    if (!error) { setNewTitle(''); setNewDifficulty('Medium'); setNewTags(''); setNewQuestionLink(''); setShowModal(false); fetchFolderData() }
+    if (!error) {
+      setNewTitle('')
+      setNewDifficulty('Medium')
+      setNewTags('')
+      setNewQuestionLink('')
+      setShowModal(false)
+      fetchFolderData()
+      window.dispatchEvent(new Event('algovault:activity-updated'))
+    }
   }
 
   const deleteQuestion = async (id, e) => {

@@ -6,6 +6,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useTheme } from '@/components/ThemeContext'
 import { useAuth } from '@/components/AuthContext'
 import { createClient } from '@/lib/supabase'
+import { computeActivityAndStreaks } from '@/lib/streak'
 
 export default function Navbar() {
   const router = useRouter()
@@ -82,73 +83,26 @@ export default function Navbar() {
     }
   }, [])
 
-  // Date formatting helper for streaks
-  const formatDate = (date) => {
-    const d = new Date(date)
-    let month = '' + (d.getMonth() + 1)
-    let day = '' + d.getDate()
-    const year = d.getFullYear()
-    if (month.length < 2) month = '0' + month
-    if (day.length < 2) day = '0' + day
-    return [year, month, day].join('-')
-  }
-
   // Fetch streak logic
   useEffect(() => {
-    if (user) {
-      const fetchStreak = async () => {
-        const { data, error } = await supabase
-          .from('questions')
-          .select('created_at')
-          .eq('user_id', user.id)
+    if (!user) return
 
-        if (!error && data) {
-          const activity = {}
-          data.forEach(q => {
-            if (q.created_at) {
-              const dateStr = formatDate(q.created_at)
-              activity[dateStr] = true
-            }
-          })
-          
-          let currentStreak = 0
-          let solvedToday = false
-          
-          const today = new Date()
-          today.setHours(0,0,0,0)
-          let dateWalker = new Date(today)
-          
-          let dateStr = formatDate(dateWalker)
-          if (activity[dateStr]) {
-              solvedToday = true
-              currentStreak++
-              dateWalker.setDate(dateWalker.getDate() - 1)
-          } else {
-              // Check yesterday if today is not solved
-              dateWalker.setDate(dateWalker.getDate() - 1)
-              dateStr = formatDate(dateWalker)
-              if (activity[dateStr]) {
-                  currentStreak++
-                  dateWalker.setDate(dateWalker.getDate() - 1)
-              }
-          }
-          
-          while(currentStreak > 0) {
-              dateStr = formatDate(dateWalker)
-              if (activity[dateStr]) {
-                  currentStreak++
-                  dateWalker.setDate(dateWalker.getDate() - 1)
-              } else {
-                  break
-              }
-          }
-          
-          setStreakInfo({ currentStreak, solvedToday })
-        }
+    const fetchStreak = async () => {
+      const { data, error } = await supabase
+        .from('questions')
+        .select('created_at, updated_at')
+        .eq('user_id', user.id)
+
+      if (!error && data) {
+        const { currentStreak, solvedToday } = computeActivityAndStreaks(data)
+        setStreakInfo({ currentStreak, solvedToday })
       }
-      fetchStreak()
     }
-  }, [user])
+
+    fetchStreak()
+    window.addEventListener('algovault:activity-updated', fetchStreak)
+    return () => window.removeEventListener('algovault:activity-updated', fetchStreak)
+  }, [user, pathname])
 
   const handleLogout = async () => {
     await logout()
